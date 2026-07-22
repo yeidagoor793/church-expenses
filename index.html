@@ -1,0 +1,866 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#2E5B3E">
+<title>Church Expense Tracker</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%E2%9B%AA%3C/text%3E%3C/svg%3E">
+<style>
+  :root {
+    --paper: #FAF8F4;
+    --card: #FFFFFF;
+    --ink: #232820;
+    --ink-soft: #5C6156;
+    --line: #E4E0D6;
+    --green: #2E5B3E;
+    --green-soft: #E7EFE9;
+    --plum: #6B4468;
+    --plum-soft: #F1E9F0;
+    --amber: #9A6B1F;
+    --amber-soft: #F6EDDA;
+    --ok: #2E6B44;
+    --ok-soft: #E3EFE7;
+    --danger: #8C3A32;
+    --shadow: 0 1px 3px rgba(35,40,32,.08), 0 4px 14px rgba(35,40,32,.06);
+    --radius: 10px;
+    --on-accent: #FFFFFF;
+    --serif: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+    --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --paper: #1C1F1A;
+      --card: #262A24;
+      --ink: #ECEAE2;
+      --ink-soft: #A6AB9E;
+      --line: #3A3F37;
+      --green: #7FAE8E;
+      --green-soft: #2A3A2F;
+      --plum: #C39BC0;
+      --plum-soft: #3B2E3A;
+      --amber: #D9A94E;
+      --amber-soft: #3D3322;
+      --ok: #86BD98;
+      --ok-soft: #2A3A2F;
+      --danger: #D98A80;
+      --on-accent: #10160F;
+      --shadow: 0 1px 3px rgba(0,0,0,.4);
+    }
+  }
+  :root[data-theme="light"] {
+    --paper: #FAF8F4; --card: #FFFFFF; --ink: #232820; --ink-soft: #5C6156;
+    --line: #E4E0D6; --green: #2E5B3E; --green-soft: #E7EFE9; --plum: #6B4468;
+    --plum-soft: #F1E9F0; --amber: #9A6B1F; --amber-soft: #F6EDDA;
+    --ok: #2E6B44; --ok-soft: #E3EFE7; --danger: #8C3A32; --on-accent: #FFFFFF;
+    --shadow: 0 1px 3px rgba(35,40,32,.08), 0 4px 14px rgba(35,40,32,.06);
+  }
+  :root[data-theme="dark"] {
+    --paper: #1C1F1A; --card: #262A24; --ink: #ECEAE2; --ink-soft: #A6AB9E;
+    --line: #3A3F37; --green: #7FAE8E; --green-soft: #2A3A2F; --plum: #C39BC0;
+    --plum-soft: #3B2E3A; --amber: #D9A94E; --amber-soft: #3D3322;
+    --ok: #86BD98; --ok-soft: #2A3A2F; --danger: #D98A80; --on-accent: #10160F;
+    --shadow: 0 1px 3px rgba(0,0,0,.4);
+  }
+
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body {
+    background: var(--paper);
+    color: var(--ink);
+    font-family: var(--sans);
+    font-size: 16px;
+    line-height: 1.45;
+    -webkit-font-smoothing: antialiased;
+  }
+  .wrap { max-width: 640px; margin: 0 auto; padding: 16px 16px 90px; }
+
+  header.app { text-align: center; padding: 10px 0 4px; }
+  header.app h1 {
+    font-family: var(--serif); font-weight: 600; font-size: 1.5rem;
+    margin: 0; letter-spacing: .01em; text-wrap: balance;
+  }
+  header.app p {
+    margin: 2px 0 0; color: var(--ink-soft); font-size: .8rem;
+    text-transform: uppercase; letter-spacing: .14em;
+  }
+
+  /* Month navigator */
+  .monthnav {
+    display: flex; align-items: center; justify-content: space-between;
+    margin: 14px 0 12px; gap: 8px;
+  }
+  .monthnav button {
+    background: var(--card); border: 1px solid var(--line); color: var(--ink);
+    width: 42px; height: 42px; border-radius: 50%; font-size: 1.1rem;
+    cursor: pointer; box-shadow: var(--shadow);
+  }
+  .monthnav .label {
+    font-family: var(--serif); font-size: 1.25rem; font-weight: 600;
+  }
+
+  /* Summary */
+  .summary { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .sumcard {
+    background: var(--card); border: 1px solid var(--line); border-radius: var(--radius);
+    padding: 12px 14px; box-shadow: var(--shadow);
+  }
+  .sumcard .t { font-size: .75rem; text-transform: uppercase; letter-spacing: .1em; color: var(--ink-soft); }
+  .sumcard .v {
+    font-family: var(--serif); font-size: 1.45rem; font-weight: 600;
+    font-variant-numeric: tabular-nums; margin-top: 2px;
+  }
+  .sumcard.johnston { border-top: 3px solid var(--green); }
+  .sumcard.wickford { border-top: 3px solid var(--plum); }
+  .sumcard.total { grid-column: 1 / -1; display: flex; align-items: baseline; justify-content: space-between; }
+  .sumcard.total .pending { font-size: .85rem; color: var(--amber); font-variant-numeric: tabular-nums; }
+
+  /* Buttons */
+  .btnrow { display: flex; gap: 10px; margin: 14px 0; }
+  .btn {
+    flex: 1; border: none; border-radius: var(--radius); padding: 13px 14px;
+    font-size: 1rem; font-weight: 600; cursor: pointer; font-family: var(--sans);
+  }
+  .btn.primary { background: var(--green); color: var(--on-accent); }
+  .btn.secondary { background: var(--card); color: var(--ink); border: 1px solid var(--line); }
+  .btn:active { transform: translateY(1px); }
+
+  /* Expense form */
+  .panel {
+    background: var(--card); border: 1px solid var(--line); border-radius: var(--radius);
+    padding: 16px; box-shadow: var(--shadow); margin: 12px 0;
+  }
+  .panel h2 { font-family: var(--serif); font-size: 1.15rem; margin: 0 0 12px; }
+  .field { margin-bottom: 12px; }
+  .field label {
+    display: block; font-size: .78rem; text-transform: uppercase;
+    letter-spacing: .09em; color: var(--ink-soft); margin-bottom: 5px;
+  }
+  .field input[type=text], .field input[type=number], .field input[type=date], .field select {
+    width: 100%; padding: 11px 12px; border: 1px solid var(--line); border-radius: 8px;
+    background: var(--paper); color: var(--ink); font-size: 1rem; font-family: var(--sans);
+  }
+  .field input:focus, .field select:focus { outline: 2px solid var(--green); outline-offset: 1px; }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+  .seg { display: flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+  .seg button {
+    flex: 1; padding: 11px 6px; border: none; background: var(--paper); color: var(--ink-soft);
+    font-size: .95rem; font-weight: 600; cursor: pointer;
+  }
+  .seg button.on-johnston { background: var(--green); color: var(--on-accent); }
+  .seg button.on-wickford { background: var(--plum); color: var(--on-accent); }
+
+  .receipt-drop {
+    border: 1.5px dashed var(--line); border-radius: 8px; padding: 14px;
+    text-align: center; color: var(--ink-soft); cursor: pointer; background: var(--paper);
+  }
+  .receipt-drop img { max-width: 100%; max-height: 180px; border-radius: 6px; display: block; margin: 0 auto 6px; }
+  .formbtns { display: flex; gap: 10px; margin-top: 14px; }
+  .btn.danger { background: transparent; color: var(--danger); border: 1px solid var(--danger); flex: 0 0 auto; }
+
+  /* Expense list */
+  .listhead {
+    display: flex; align-items: center; justify-content: space-between; margin: 18px 0 8px;
+  }
+  .listhead h2 { font-family: var(--serif); font-size: 1.1rem; margin: 0; }
+  .filter select {
+    border: 1px solid var(--line); background: var(--card); color: var(--ink);
+    border-radius: 8px; padding: 6px 8px; font-size: .85rem;
+  }
+  .exp {
+    background: var(--card); border: 1px solid var(--line); border-radius: var(--radius);
+    box-shadow: var(--shadow); padding: 12px 14px; margin-bottom: 8px;
+    display: grid; grid-template-columns: 44px 1fr auto; gap: 12px; align-items: center;
+    cursor: pointer;
+  }
+  .exp .thumb {
+    width: 44px; height: 44px; border-radius: 6px; object-fit: cover;
+    border: 1px solid var(--line); background: var(--paper);
+    display: flex; align-items: center; justify-content: center;
+    color: var(--ink-soft); font-size: 1.1rem;
+  }
+  .exp .mid .desc { font-weight: 600; font-size: .95rem; }
+  .exp .mid .meta { font-size: .78rem; color: var(--ink-soft); margin-top: 2px; display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+  .chip {
+    display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: .72rem; font-weight: 600;
+  }
+  .chip.johnston { background: var(--green-soft); color: var(--green); }
+  .chip.wickford { background: var(--plum-soft); color: var(--plum); }
+  .chip.pending { background: var(--amber-soft); color: var(--amber); }
+  .chip.submitted { background: var(--amber-soft); color: var(--amber); }
+  .chip.reimbursed { background: var(--ok-soft); color: var(--ok); }
+  .exp .amt {
+    font-family: var(--serif); font-weight: 600; font-size: 1.05rem;
+    font-variant-numeric: tabular-nums; text-align: right;
+  }
+  .empty { text-align: center; color: var(--ink-soft); padding: 30px 10px; font-style: italic; }
+
+  /* Backup row */
+  .backup { margin-top: 26px; text-align: center; }
+  .backup button {
+    background: none; border: none; color: var(--ink-soft); text-decoration: underline;
+    font-size: .82rem; cursor: pointer; margin: 0 8px; font-family: var(--sans);
+  }
+  .backup p { font-size: .72rem; color: var(--ink-soft); max-width: 420px; margin: 8px auto 0; }
+
+  /* Lightbox */
+  .lightbox {
+    position: fixed; inset: 0; background: rgba(0,0,0,.85); z-index: 60;
+    display: flex; align-items: center; justify-content: center; padding: 20px; cursor: zoom-out;
+  }
+  .lightbox img { max-width: 100%; max-height: 90vh; border-radius: 8px; }
+
+  /* Report */
+  .report-sheet {
+    background: #fff; color: #1a1d18; border: 1px solid var(--line);
+    border-radius: var(--radius); padding: 26px 24px; box-shadow: var(--shadow);
+  }
+  .report-sheet h2 {
+    font-family: var(--serif); font-size: 1.4rem; margin: 0; text-align: center;
+  }
+  .report-sheet .sub { text-align: center; color: #5C6156; font-size: .85rem; margin: 4px 0 18px; }
+  .rtable { width: 100%; border-collapse: collapse; font-size: .88rem; }
+  .rtable th {
+    text-align: left; font-size: .7rem; text-transform: uppercase; letter-spacing: .08em;
+    color: #5C6156; border-bottom: 1.5px solid #1a1d18; padding: 6px 6px;
+  }
+  .rtable td { padding: 7px 6px; border-bottom: 1px solid #E4E0D6; vertical-align: top; }
+  .rtable .num { text-align: right; font-variant-numeric: tabular-nums; }
+  .rtable tfoot td { border-top: 1.5px solid #1a1d18; border-bottom: none; font-weight: 700; font-family: var(--serif); font-size: 1rem; }
+  .sigrow { display: flex; gap: 30px; margin-top: 42px; }
+  .sig { flex: 1; border-top: 1px solid #1a1d18; padding-top: 5px; font-size: .75rem; color: #5C6156; }
+  .receipts-print { margin-top: 24px; }
+  .receipts-print h3 { font-family: var(--serif); font-size: 1.05rem; border-bottom: 1px solid #E4E0D6; padding-bottom: 4px; }
+  .receipts-print figure { margin: 0 0 18px; page-break-inside: avoid; }
+  .receipts-print img { max-width: 100%; max-height: 480px; border: 1px solid #E4E0D6; border-radius: 4px; }
+  .receipts-print figcaption { font-size: .78rem; color: #5C6156; margin-top: 4px; }
+
+  .report-controls { margin-bottom: 12px; }
+  .hidden { display: none !important; }
+
+  .toast {
+    position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%);
+    background: var(--ink); color: var(--paper); padding: 10px 18px;
+    border-radius: 999px; font-size: .88rem; z-index: 80; box-shadow: var(--shadow);
+    opacity: 0; transition: opacity .25s; pointer-events: none; max-width: 90vw; text-align: center;
+  }
+  .toast.show { opacity: 1; }
+
+  @media print {
+    body { background: #fff; }
+    .no-print { display: none !important; }
+    .wrap { max-width: none; padding: 0; }
+    .report-sheet { border: none; box-shadow: none; padding: 0; border-radius: 0; }
+  }
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <!-- ============ MAIN VIEW ============ -->
+  <div id="view-main">
+    <header class="app">
+      <h1>Church Expense Ledger</h1>
+      <p>Johnston &middot; Wickford</p>
+    </header>
+
+    <div class="monthnav no-print">
+      <button id="prevMonth" aria-label="Previous month">&#8249;</button>
+      <div class="label" id="monthLabel"></div>
+      <button id="nextMonth" aria-label="Next month">&#8250;</button>
+    </div>
+
+    <div class="summary">
+      <div class="sumcard johnston">
+        <div class="t">Johnston</div>
+        <div class="v" id="sumJohnston">$0.00</div>
+      </div>
+      <div class="sumcard wickford">
+        <div class="t">Wickford</div>
+        <div class="v" id="sumWickford">$0.00</div>
+      </div>
+      <div class="sumcard total">
+        <div>
+          <div class="t">Month total</div>
+          <div class="v" id="sumTotal">$0.00</div>
+        </div>
+        <div class="pending" id="sumPending"></div>
+      </div>
+    </div>
+
+    <div class="btnrow">
+      <button class="btn primary" id="btnAdd">+ Add expense</button>
+      <button class="btn secondary" id="btnReport">Reimbursement report</button>
+    </div>
+
+    <!-- Add / edit form -->
+    <div class="panel hidden" id="formPanel">
+      <h2 id="formTitle">New expense</h2>
+      <div class="field">
+        <label>Church</label>
+        <div class="seg" id="churchSeg">
+          <button type="button" data-church="Johnston">Johnston</button>
+          <button type="button" data-church="Wickford">Wickford</button>
+        </div>
+      </div>
+      <div class="two">
+        <div class="field">
+          <label for="fDate">Date</label>
+          <input type="date" id="fDate">
+        </div>
+        <div class="field">
+          <label for="fAmount">Amount ($)</label>
+          <input type="number" id="fAmount" inputmode="decimal" step="0.01" min="0" placeholder="0.00">
+        </div>
+      </div>
+      <div class="field">
+        <label for="fDesc">What was it for?</label>
+        <input type="text" id="fDesc" placeholder="e.g., Communion supplies">
+      </div>
+      <div class="two">
+        <div class="field">
+          <label for="fCat">Category</label>
+          <select id="fCat">
+            <option>Supplies</option>
+            <option>Food &amp; hospitality</option>
+            <option>Mileage / travel</option>
+            <option>Books &amp; materials</option>
+            <option>Events</option>
+            <option>Other</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="fStatus">Status</label>
+          <select id="fStatus">
+            <option value="pending">Awaiting reimbursement</option>
+            <option value="submitted">Sent to treasurer</option>
+            <option value="reimbursed">Reimbursed</option>
+          </select>
+        </div>
+      </div>
+      <div class="field">
+        <label>Receipt photo</label>
+        <div class="receipt-drop" id="receiptDrop" role="button" tabindex="0">
+          <span id="receiptHint">&#128247; Tap to take a photo or choose a file</span>
+        </div>
+        <input type="file" id="fReceipt" accept="image/*" class="hidden">
+      </div>
+      <div class="formbtns">
+        <button class="btn primary" id="btnSave">Save expense</button>
+        <button class="btn secondary" id="btnCancel">Cancel</button>
+        <button class="btn danger hidden" id="btnDelete">Delete</button>
+      </div>
+    </div>
+
+    <!-- List -->
+    <div class="listhead no-print">
+      <h2>This month's expenses</h2>
+      <span class="filter">
+        <select id="filterChurch" aria-label="Filter by church">
+          <option value="all">Both churches</option>
+          <option value="Johnston">Johnston</option>
+          <option value="Wickford">Wickford</option>
+        </select>
+      </span>
+    </div>
+    <div id="expList"></div>
+
+    <div class="backup no-print">
+      <button id="btnExport">Back up data</button>
+      <button id="btnImport">Restore backup</button>
+      <input type="file" id="importFile" accept=".json,application/json" class="hidden">
+      <p>Your records are saved privately on this device. To use another device (phone &harr; computer), tap <b>Back up data</b> here and <b>Restore backup</b> there.</p>
+    </div>
+  </div>
+
+  <!-- ============ REPORT VIEW ============ -->
+  <div id="view-report" class="hidden">
+    <div class="report-controls no-print panel">
+      <h2>Reimbursement report</h2>
+      <div class="two">
+        <div class="field">
+          <label for="repChurch">Church</label>
+          <select id="repChurch">
+            <option value="all">Both churches</option>
+            <option value="Johnston">Johnston</option>
+            <option value="Wickford">Wickford</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="repScope">Include</label>
+          <select id="repScope">
+            <option value="pending">Not yet reimbursed</option>
+            <option value="month">Everything this month</option>
+          </select>
+        </div>
+      </div>
+      <div class="field">
+        <label for="repName">Your name (appears on the report)</label>
+        <input type="text" id="repName" placeholder="Your full name">
+      </div>
+      <div class="formbtns">
+        <button class="btn primary" id="btnPrint">Print / Save as PDF</button>
+        <button class="btn secondary" id="btnMarkSubmitted">Mark all as sent</button>
+        <button class="btn secondary" id="btnBackFromReport">Back</button>
+      </div>
+      <p style="font-size:.78rem;color:var(--ink-soft);margin:8px 0 0">
+        On iPhone: tap Print, then pinch out on the preview (or use the Share icon) to save it as a PDF you can text or email to your treasurer.
+      </p>
+    </div>
+
+    <div class="report-sheet" id="reportSheet"></div>
+  </div>
+</div>
+
+<div id="lightbox" class="lightbox hidden"><img id="lightboxImg" alt="Receipt"></div>
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function () {
+  'use strict';
+
+  // ---------- IndexedDB ----------
+  let db;
+  function openDB() {
+    return new Promise(function (res, rej) {
+      const r = indexedDB.open('church-expenses', 1);
+      r.onupgradeneeded = function () {
+        r.result.createObjectStore('expenses', { keyPath: 'id' });
+      };
+      r.onsuccess = function () { res(r.result); };
+      r.onerror = function () { rej(r.error); };
+    });
+  }
+  function tx(mode) { return db.transaction('expenses', mode).objectStore('expenses'); }
+  function getAll() {
+    return new Promise(function (res, rej) {
+      const q = tx('readonly').getAll();
+      q.onsuccess = function () { res(q.result || []); };
+      q.onerror = function () { rej(q.error); };
+    });
+  }
+  function put(exp) {
+    return new Promise(function (res, rej) {
+      const q = tx('readwrite').put(exp);
+      q.onsuccess = res; q.onerror = function () { rej(q.error); };
+    });
+  }
+  function del(id) {
+    return new Promise(function (res, rej) {
+      const q = tx('readwrite').delete(id);
+      q.onsuccess = res; q.onerror = function () { rej(q.error); };
+    });
+  }
+
+  // ---------- State ----------
+  let expenses = [];
+  let current = new Date(); current.setDate(1);
+  let editingId = null;
+  let formChurch = 'Johnston';
+  let formReceipt = null; // dataURL
+
+  const $ = function (id) { return document.getElementById(id); };
+  let toastTimer;
+  function toast(msg) {
+    const t = $('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { t.classList.remove('show'); }, 2600);
+  }
+  const fmt = function (n) {
+    return n.toLocaleString('en-US', { style: 'currency', currency: 'USD' });
+  };
+  const monthKey = function (d) {
+    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0');
+  };
+  const monthName = function (d) {
+    return d.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+  };
+  function expMonth(e) { return e.date.slice(0, 7); }
+  function niceDate(iso) {
+    const p = iso.split('-');
+    return new Date(p[0], p[1] - 1, p[2]).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+  }
+  function fullDate(iso) {
+    const p = iso.split('-');
+    return new Date(p[0], p[1] - 1, p[2]).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+  }
+  const STATUS_LABEL = { pending: 'Awaiting', submitted: 'Sent', reimbursed: 'Reimbursed' };
+
+  // ---------- Rendering ----------
+  function monthExpenses() {
+    const key = monthKey(current);
+    return expenses.filter(function (e) { return expMonth(e) === key; });
+  }
+
+  function render() {
+    $('monthLabel').textContent = monthName(current);
+    const list = monthExpenses().sort(function (a, b) { return b.date.localeCompare(a.date); });
+
+    let j = 0, w = 0, pend = 0;
+    list.forEach(function (e) {
+      if (e.church === 'Johnston') j += e.amount; else w += e.amount;
+      if (e.status !== 'reimbursed') pend += e.amount;
+    });
+    $('sumJohnston').textContent = fmt(j);
+    $('sumWickford').textContent = fmt(w);
+    $('sumTotal').textContent = fmt(j + w);
+    $('sumPending').textContent = pend > 0 ? fmt(pend) + ' awaiting' : 'All reimbursed ✓';
+
+    const filter = $('filterChurch').value;
+    const shown = filter === 'all' ? list : list.filter(function (e) { return e.church === filter; });
+
+    const wrap = $('expList');
+    wrap.innerHTML = '';
+    if (!shown.length) {
+      const d = document.createElement('div');
+      d.className = 'empty';
+      d.textContent = 'No expenses recorded for ' + monthName(current) + ' yet.';
+      wrap.appendChild(d);
+      return;
+    }
+    shown.forEach(function (e) {
+      const row = document.createElement('div');
+      row.className = 'exp';
+      row.setAttribute('role', 'button');
+      row.tabIndex = 0;
+
+      let thumb;
+      if (e.receipt) {
+        thumb = document.createElement('img');
+        thumb.className = 'thumb';
+        thumb.src = e.receipt;
+        thumb.alt = 'Receipt';
+        thumb.addEventListener('click', function (ev) {
+          ev.stopPropagation();
+          $('lightboxImg').src = e.receipt;
+          $('lightbox').classList.remove('hidden');
+        });
+      } else {
+        thumb = document.createElement('div');
+        thumb.className = 'thumb';
+        thumb.textContent = '🧾';
+      }
+
+      const mid = document.createElement('div');
+      mid.className = 'mid';
+      const desc = document.createElement('div');
+      desc.className = 'desc';
+      desc.textContent = e.desc || e.cat;
+      const meta = document.createElement('div');
+      meta.className = 'meta';
+      const churchChip = document.createElement('span');
+      churchChip.className = 'chip ' + e.church.toLowerCase();
+      churchChip.textContent = e.church;
+      const statusChip = document.createElement('span');
+      statusChip.className = 'chip ' + e.status;
+      statusChip.textContent = STATUS_LABEL[e.status];
+      const dateSpan = document.createElement('span');
+      dateSpan.textContent = niceDate(e.date);
+      meta.appendChild(dateSpan);
+      meta.appendChild(churchChip);
+      meta.appendChild(statusChip);
+      mid.appendChild(desc);
+      mid.appendChild(meta);
+
+      const amt = document.createElement('div');
+      amt.className = 'amt';
+      amt.textContent = fmt(e.amount);
+
+      row.appendChild(thumb);
+      row.appendChild(mid);
+      row.appendChild(amt);
+      row.addEventListener('click', function () { openForm(e); });
+      row.addEventListener('keydown', function (ev) {
+        if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); openForm(e); }
+      });
+      wrap.appendChild(row);
+    });
+  }
+
+  // ---------- Form ----------
+  function setChurch(c) {
+    formChurch = c;
+    const btns = $('churchSeg').querySelectorAll('button');
+    btns.forEach(function (b) {
+      b.className = '';
+      if (b.dataset.church === c) b.classList.add('on-' + c.toLowerCase());
+    });
+  }
+
+  function setReceiptPreview(dataURL) {
+    formReceipt = dataURL;
+    const drop = $('receiptDrop');
+    if (dataURL) {
+      drop.innerHTML = '';
+      const img = document.createElement('img');
+      img.src = dataURL; img.alt = 'Receipt preview';
+      const hint = document.createElement('span');
+      hint.textContent = 'Tap to replace';
+      drop.appendChild(img);
+      drop.appendChild(hint);
+    } else {
+      drop.innerHTML = '<span id="receiptHint">📷 Tap to take a photo or choose a file</span>';
+    }
+  }
+
+  function openForm(exp) {
+    editingId = exp ? exp.id : null;
+    $('formTitle').textContent = exp ? 'Edit expense' : 'New expense';
+    $('btnDelete').classList.toggle('hidden', !exp);
+    setChurch(exp ? exp.church : formChurch || 'Johnston');
+    $('fDate').value = exp ? exp.date : new Date().toISOString().slice(0, 10);
+    $('fAmount').value = exp ? exp.amount : '';
+    $('fDesc').value = exp ? exp.desc : '';
+    $('fCat').value = exp ? exp.cat : 'Supplies';
+    $('fStatus').value = exp ? exp.status : 'pending';
+    setReceiptPreview(exp ? exp.receipt : null);
+    $('formPanel').classList.remove('hidden');
+    $('formPanel').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+  function closeForm() {
+    $('formPanel').classList.add('hidden');
+    editingId = null;
+    setReceiptPreview(null);
+  }
+
+  function compressImage(file) {
+    return new Promise(function (res, rej) {
+      const reader = new FileReader();
+      reader.onload = function () {
+        const img = new Image();
+        img.onload = function () {
+          const MAX = 1400;
+          let w = img.width, h = img.height;
+          if (Math.max(w, h) > MAX) {
+            const s = MAX / Math.max(w, h);
+            w = Math.round(w * s); h = Math.round(h * s);
+          }
+          const c = document.createElement('canvas');
+          c.width = w; c.height = h;
+          c.getContext('2d').drawImage(img, 0, 0, w, h);
+          res(c.toDataURL('image/jpeg', 0.72));
+        };
+        img.onerror = rej;
+        img.src = reader.result;
+      };
+      reader.onerror = rej;
+      reader.readAsDataURL(file);
+    });
+  }
+
+  async function saveForm() {
+    const amount = parseFloat($('fAmount').value);
+    if (isNaN(amount) || amount <= 0) { toast('Enter the amount you spent.'); $('fAmount').focus(); return; }
+    const date = $('fDate').value;
+    if (!date) { toast('Pick the date of the expense.'); $('fDate').focus(); return; }
+    const exp = {
+      id: editingId || (Date.now() + '-' + Math.random().toString(36).slice(2, 8)),
+      church: formChurch,
+      date: date,
+      amount: Math.round(amount * 100) / 100,
+      desc: $('fDesc').value.trim(),
+      cat: $('fCat').value,
+      status: $('fStatus').value,
+      receipt: formReceipt
+    };
+    await put(exp);
+    const i = expenses.findIndex(function (e) { return e.id === exp.id; });
+    if (i >= 0) expenses[i] = exp; else expenses.push(exp);
+    const d = new Date(date + 'T12:00:00');
+    current = new Date(d.getFullYear(), d.getMonth(), 1);
+    closeForm();
+    render();
+  }
+
+  // ---------- Report ----------
+  function reportExpenses() {
+    const church = $('repChurch').value;
+    const scope = $('repScope').value;
+    const key = monthKey(current);
+    return expenses.filter(function (e) {
+      if (expMonth(e) !== key) return false;
+      if (church !== 'all' && e.church !== church) return false;
+      if (scope === 'pending' && e.status === 'reimbursed') return false;
+      return true;
+    }).sort(function (a, b) { return a.date.localeCompare(b.date); });
+  }
+
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"]/g, function (ch) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch];
+    });
+  }
+
+  function renderReport() {
+    const list = reportExpenses();
+    const church = $('repChurch').value;
+    const name = $('repName').value.trim();
+    localStorage.setItem('cel-name', name);
+    const churchLabel = church === 'all' ? 'Johnston &amp; Wickford' : esc(church);
+    let total = 0;
+    let rows = '';
+    list.forEach(function (e) {
+      total += e.amount;
+      rows += '<tr>'
+        + '<td>' + esc(fullDate(e.date)) + '</td>'
+        + '<td>' + esc(e.desc || e.cat) + (church === 'all' ? ' <span style="color:#5C6156;font-size:.75rem">(' + esc(e.church) + ')</span>' : '') + '</td>'
+        + '<td>' + esc(e.cat) + '</td>'
+        + '<td class="num">' + esc(fmt(e.amount)) + '</td>'
+        + '</tr>';
+    });
+
+    let receiptsHtml = '';
+    const withReceipts = list.filter(function (e) { return e.receipt; });
+    if (withReceipts.length) {
+      receiptsHtml = '<div class="receipts-print"><h3>Attached receipts</h3>'
+        + withReceipts.map(function (e) {
+          return '<figure><img src="' + e.receipt + '" alt="Receipt">'
+            + '<figcaption>' + esc(fullDate(e.date)) + ' &mdash; ' + esc(e.desc || e.cat)
+            + ' &mdash; ' + esc(fmt(e.amount)) + ' (' + esc(e.church) + ')</figcaption></figure>';
+        }).join('') + '</div>';
+    }
+
+    $('reportSheet').innerHTML = list.length
+      ? '<h2>Reimbursement Request</h2>'
+        + '<div class="sub">' + churchLabel + ' &middot; ' + esc(monthName(current))
+        + (name ? ' &middot; Submitted by ' + esc(name) : '') + '</div>'
+        + '<table class="rtable"><thead><tr><th>Date</th><th>Description</th><th>Category</th><th style="text-align:right">Amount</th></tr></thead>'
+        + '<tbody>' + rows + '</tbody>'
+        + '<tfoot><tr><td colspan="3">Total requested</td><td class="num">' + esc(fmt(total)) + '</td></tr></tfoot></table>'
+        + '<div class="sigrow"><div class="sig">Requested by' + (name ? ': ' + esc(name) : '') + '</div>'
+        + '<div class="sig">Approved by (Treasurer)</div>'
+        + '<div class="sig">Date paid</div></div>'
+        + receiptsHtml
+      : '<div class="empty">Nothing to request for ' + esc(monthName(current)) + ' with these filters.</div>';
+  }
+
+  // ---------- Backup ----------
+  function exportData() {
+    const blob = new Blob([JSON.stringify({ app: 'church-expense-ledger', version: 1, expenses: expenses }, null, 1)],
+      { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'church-expenses-backup-' + new Date().toISOString().slice(0, 10) + '.json';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(function () { URL.revokeObjectURL(a.href); }, 3000);
+  }
+
+  async function importData(file) {
+    try {
+      const data = JSON.parse(await file.text());
+      if (!data || !Array.isArray(data.expenses)) throw new Error('bad file');
+      let added = 0, updated = 0;
+      for (const e of data.expenses) {
+        if (!e.id || !e.date || typeof e.amount !== 'number') continue;
+        const existing = expenses.findIndex(function (x) { return x.id === e.id; });
+        await put(e);
+        if (existing >= 0) { expenses[existing] = e; updated++; }
+        else { expenses.push(e); added++; }
+      }
+      render();
+      toast('Backup restored: ' + added + ' added, ' + updated + ' updated. Nothing was deleted.');
+    } catch (err) {
+      toast("That file doesn't look like a backup from this app.");
+    }
+  }
+
+  // ---------- Wire up ----------
+  function show(view) {
+    $('view-main').classList.toggle('hidden', view !== 'main');
+    $('view-report').classList.toggle('hidden', view !== 'report');
+    window.scrollTo(0, 0);
+  }
+
+  openDB().then(function (d) {
+    db = d;
+    return getAll();
+  }).then(function (all) {
+    expenses = all;
+    $('repName').value = localStorage.getItem('cel-name') || '';
+    render();
+  });
+
+  $('prevMonth').addEventListener('click', function () {
+    current = new Date(current.getFullYear(), current.getMonth() - 1, 1); render();
+  });
+  $('nextMonth').addEventListener('click', function () {
+    current = new Date(current.getFullYear(), current.getMonth() + 1, 1); render();
+  });
+  $('filterChurch').addEventListener('change', render);
+
+  $('btnAdd').addEventListener('click', function () { openForm(null); });
+  $('btnCancel').addEventListener('click', closeForm);
+  $('btnSave').addEventListener('click', saveForm);
+  $('btnDelete').addEventListener('click', async function () {
+    if (!editingId) return;
+    if (this.dataset.armed !== '1') {
+      this.dataset.armed = '1';
+      this.textContent = 'Tap again to delete';
+      const btn = this;
+      setTimeout(function () { btn.dataset.armed = ''; btn.textContent = 'Delete'; }, 3000);
+      return;
+    }
+    this.dataset.armed = '';
+    this.textContent = 'Delete';
+    await del(editingId);
+    expenses = expenses.filter(function (e) { return e.id !== editingId; });
+    closeForm();
+    render();
+    toast('Expense deleted.');
+  });
+  $('churchSeg').addEventListener('click', function (ev) {
+    const b = ev.target.closest('button');
+    if (b) setChurch(b.dataset.church);
+  });
+  $('receiptDrop').addEventListener('click', function () { $('fReceipt').click(); });
+  $('receiptDrop').addEventListener('keydown', function (ev) {
+    if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); $('fReceipt').click(); }
+  });
+  $('fReceipt').addEventListener('change', async function () {
+    const f = this.files[0];
+    if (!f) return;
+    try {
+      setReceiptPreview(await compressImage(f));
+    } catch (e) {
+      toast("Couldn't read that image. Try another photo.");
+    }
+    this.value = '';
+  });
+
+  $('lightbox').addEventListener('click', function () { this.classList.add('hidden'); });
+
+  $('btnReport').addEventListener('click', function () {
+    show('report');
+    renderReport();
+  });
+  $('btnBackFromReport').addEventListener('click', function () { show('main'); });
+  ['repChurch', 'repScope'].forEach(function (id) {
+    $(id).addEventListener('change', renderReport);
+  });
+  $('repName').addEventListener('input', renderReport);
+  $('btnPrint').addEventListener('click', function () { window.print(); });
+  $('btnMarkSubmitted').addEventListener('click', async function () {
+    const list = reportExpenses().filter(function (e) { return e.status === 'pending'; });
+    if (!list.length) { toast('No pending expenses in this report.'); return; }
+    for (const e of list) { e.status = 'submitted'; await put(e); }
+    renderReport();
+    toast(list.length + ' expense(s) marked as sent to your treasurer.');
+  });
+
+  $('btnExport').addEventListener('click', exportData);
+  $('btnImport').addEventListener('click', function () { $('importFile').click(); });
+  $('importFile').addEventListener('change', function () {
+    if (this.files[0]) importData(this.files[0]);
+    this.value = '';
+  });
+})();
+</script>
+</body>
+</html>
