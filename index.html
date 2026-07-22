@@ -313,8 +313,13 @@
         </div>
         <div class="field">
           <label for="fAmount">Amount ($)</label>
-          <input type="number" id="fAmount" inputmode="decimal" step="0.01" min="0" placeholder="0.00">
+          <input type="text" id="fAmount" inputmode="decimal" placeholder="0.00">
         </div>
+      </div>
+      <div class="field">
+        <label for="fPayee">Paid to (store or vendor)</label>
+        <input type="text" id="fPayee" placeholder="e.g., Amazon, Staples, Stop &amp; Shop" list="payeeList">
+        <datalist id="payeeList"></datalist>
       </div>
       <div class="field">
         <label for="fDesc">What was it for?</label>
@@ -340,6 +345,10 @@
             <option value="reimbursed">Reimbursed</option>
           </select>
         </div>
+      </div>
+      <div class="field hidden" id="checkField">
+        <label for="fCheck">Check / payment details</label>
+        <input type="text" id="fCheck" placeholder="e.g., Check #1042, received Aug 3">
       </div>
       <div class="field">
         <label>Receipt photo</label>
@@ -474,6 +483,12 @@
   const fmt = function (n) {
     return n.toLocaleString('en-US', { style: 'currency', currency: 'USD' });
   };
+  function parseAmount(s) {
+    s = String(s || '').replace(/[^0-9.,]/g, '');
+    if (s.indexOf(',') >= 0 && s.indexOf('.') < 0) s = s.replace(',', '.');
+    else s = s.replace(/,/g, '');
+    return parseFloat(s);
+  }
   const monthKey = function (d) {
     return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0');
   };
@@ -550,7 +565,7 @@
       mid.className = 'mid';
       const desc = document.createElement('div');
       desc.className = 'desc';
-      desc.textContent = e.desc || e.cat;
+      desc.textContent = (e.desc || e.cat) + (e.payee ? ' · ' + e.payee : '');
       const meta = document.createElement('div');
       meta.className = 'meta';
       const churchChip = document.createElement('span');
@@ -564,6 +579,11 @@
       meta.appendChild(dateSpan);
       meta.appendChild(churchChip);
       meta.appendChild(statusChip);
+      if (e.status === 'reimbursed' && e.check) {
+        const checkSpan = document.createElement('span');
+        checkSpan.textContent = e.check;
+        meta.appendChild(checkSpan);
+      }
       mid.appendChild(desc);
       mid.appendChild(meta);
 
@@ -583,6 +603,21 @@
   }
 
   // ---------- Form ----------
+  function fillPayeeSuggestions() {
+    const seen = {};
+    const dl = $('payeeList');
+    dl.innerHTML = '';
+    expenses.forEach(function (e) {
+      const p = (e.payee || '').trim();
+      if (p && !seen[p.toLowerCase()]) {
+        seen[p.toLowerCase()] = true;
+        const o = document.createElement('option');
+        o.value = p;
+        dl.appendChild(o);
+      }
+    });
+  }
+
   function setChurch(c) {
     formChurch = c;
     const btns = $('churchSeg').querySelectorAll('button');
@@ -614,10 +649,14 @@
     $('btnDelete').classList.toggle('hidden', !exp);
     setChurch(exp ? exp.church : formChurch || 'Johnston');
     $('fDate').value = exp ? exp.date : new Date().toISOString().slice(0, 10);
-    $('fAmount').value = exp ? exp.amount : '';
+    $('fAmount').value = exp ? exp.amount.toFixed(2) : '';
+    $('fPayee').value = exp ? (exp.payee || '') : '';
+    fillPayeeSuggestions();
     $('fDesc').value = exp ? exp.desc : '';
     $('fCat').value = exp ? exp.cat : 'Supplies';
     $('fStatus').value = exp ? exp.status : 'pending';
+    $('fCheck').value = exp ? (exp.check || '') : '';
+    $('checkField').classList.toggle('hidden', $('fStatus').value !== 'reimbursed');
     setReceiptPreview(exp ? exp.receipt : null);
     $('formPanel').classList.remove('hidden');
     $('formPanel').scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -654,7 +693,7 @@
   }
 
   async function saveForm() {
-    const amount = parseFloat($('fAmount').value);
+    const amount = parseAmount($('fAmount').value);
     if (isNaN(amount) || amount <= 0) { toast('Enter the amount you spent.'); $('fAmount').focus(); return; }
     const date = $('fDate').value;
     if (!date) { toast('Pick the date of the expense.'); $('fDate').focus(); return; }
@@ -666,6 +705,8 @@
       desc: $('fDesc').value.trim(),
       cat: $('fCat').value,
       status: $('fStatus').value,
+      payee: $('fPayee').value.trim(),
+      check: $('fCheck').value.trim(),
       receipt: formReceipt
     };
     await put(exp);
@@ -708,7 +749,9 @@
       total += e.amount;
       rows += '<tr>'
         + '<td>' + esc(fullDate(e.date)) + '</td>'
-        + '<td>' + esc(e.desc || e.cat) + (church === 'all' ? ' <span style="color:#5C6156;font-size:.75rem">(' + esc(e.church) + ')</span>' : '') + '</td>'
+        + '<td>' + esc(e.desc || e.cat) + (church === 'all' ? ' <span style="color:#5C6156;font-size:.75rem">(' + esc(e.church) + ')</span>' : '')
+        + (e.status === 'reimbursed' && e.check ? ' <span style="color:#5C6156;font-size:.75rem">&mdash; ' + esc(e.check) + '</span>' : '') + '</td>'
+        + '<td>' + (e.payee ? esc(e.payee) : '&mdash;') + '</td>'
         + '<td>' + esc(e.cat) + '</td>'
         + '<td class="num">' + esc(fmt(e.amount)) + '</td>'
         + '</tr>';
@@ -721,6 +764,7 @@
         + withReceipts.map(function (e) {
           return '<figure><img src="' + e.receipt + '" alt="Receipt">'
             + '<figcaption>' + esc(fullDate(e.date)) + ' &mdash; ' + esc(e.desc || e.cat)
+            + (e.payee ? ' &mdash; ' + esc(e.payee) : '')
             + ' &mdash; ' + esc(fmt(e.amount)) + ' (' + esc(e.church) + ')</figcaption></figure>';
         }).join('') + '</div>';
     }
@@ -729,9 +773,9 @@
       ? '<h2>Reimbursement Request</h2>'
         + '<div class="sub">' + churchLabel + ' &middot; ' + esc(monthName(current))
         + (name ? ' &middot; Submitted by ' + esc(name) : '') + '</div>'
-        + '<table class="rtable"><thead><tr><th>Date</th><th>Description</th><th>Category</th><th style="text-align:right">Amount</th></tr></thead>'
+        + '<table class="rtable"><thead><tr><th>Date</th><th>Description</th><th>Paid to</th><th>Category</th><th style="text-align:right">Amount</th></tr></thead>'
         + '<tbody>' + rows + '</tbody>'
-        + '<tfoot><tr><td colspan="3">Total requested</td><td class="num">' + esc(fmt(total)) + '</td></tr></tfoot></table>'
+        + '<tfoot><tr><td colspan="4">Total requested</td><td class="num">' + esc(fmt(total)) + '</td></tr></tfoot></table>'
         + '<div class="sigrow"><div class="sig">Requested by' + (name ? ': ' + esc(name) : '') + '</div>'
         + '<div class="sig">Approved by (Treasurer)</div>'
         + '<div class="sig">Date paid</div></div>'
@@ -814,6 +858,9 @@
     closeForm();
     render();
     toast('Expense deleted.');
+  });
+  $('fStatus').addEventListener('change', function () {
+    $('checkField').classList.toggle('hidden', this.value !== 'reimbursed');
   });
   $('churchSeg').addEventListener('click', function (ev) {
     const b = ev.target.closest('button');
